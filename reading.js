@@ -57,17 +57,15 @@ function formatReadingText(value){
 }
 
 const DRAFT_PREFIX='sefaz-reading-draft-v1:';
-function readDraft(id){try{const v=JSON.parse(localStorage.getItem(DRAFT_PREFIX+id)||'null');return v&&typeof v==='object'?{text:String(v.text||''),strokes:Array.isArray(v.strokes)?v.strokes:[]}:{text:'',strokes:[]}}catch(e){return {text:'',strokes:[]}}}
+function readDraft(id){try{const v=JSON.parse(localStorage.getItem(DRAFT_PREFIX+id)||'null');return v&&typeof v==='object'?{strokes:Array.isArray(v.strokes)?v.strokes:[]}:{strokes:[]}}catch(e){return {strokes:[]}}}
 function writeDraft(id,data){try{localStorage.setItem(DRAFT_PREFIX+id,JSON.stringify(data));const status=document.getElementById('readingDraftStatus');if(status)status.textContent='Salvo neste aparelho'}catch(e){const status=document.getElementById('readingDraftStatus');if(status)status.textContent='Não foi possível salvar. Libere espaço no aparelho.'}}
 function setDraftMobileView(mode){const root=document.getElementById('readingBody');if(!root)return;root.classList.toggle('showDraft',mode==='draft');root.classList.toggle('showMaterial',mode!=='draft');root.querySelectorAll('[data-draft-view]').forEach(b=>{const active=b.dataset.draftView===mode;b.classList.toggle('on',active);b.setAttribute('aria-pressed',String(active))})}
 let draftResizeObserver=null;
 function setupDraft(id){
  if(draftResizeObserver){draftResizeObserver.disconnect();draftResizeObserver=null}
- const root=document.getElementById('readingBody'),area=root&&root.querySelector('#readingDraftCanvas'),input=root&&root.querySelector('#readingDraftText');
- if(!root||!area||!input)return;
- let data=readDraft(id),timer=null,active=null,color='#55aaff';
- input.value=data.text;
- input.addEventListener('input',()=>{data.text=input.value;const status=document.getElementById('readingDraftStatus');if(status)status.textContent='Salvando…';clearTimeout(timer);timer=setTimeout(()=>writeDraft(id,data),350)});
+ const root=document.getElementById('readingBody'),area=root&&root.querySelector('#readingDraftCanvas');
+ if(!root||!area)return;
+ let data=readDraft(id),active=null,color='#55aaff';
  const ctx=area.getContext('2d');
  function dimensions(){const rect=area.getBoundingClientRect(),ratio=Math.max(1,window.devicePixelRatio||1);area.width=Math.max(1,Math.round(rect.width*ratio));area.height=Math.max(1,Math.round(rect.height*ratio));ctx.setTransform(ratio,0,0,ratio,0,0);repaint()}
  function repaint(){const w=area.clientWidth,h=area.clientHeight;ctx.clearRect(0,0,w,h);ctx.lineCap='round';ctx.lineJoin='round';for(const stroke of data.strokes){if(!stroke.points||!stroke.points.length)continue;ctx.strokeStyle=stroke.color||'#55aaff';ctx.lineWidth=stroke.width||2.5;ctx.beginPath();stroke.points.forEach((p,i)=>{const x=p[0]*w,y=p[1]*h;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});if(stroke.points.length===1){const p=stroke.points[0];ctx.lineTo(p[0]*w+.01,p[1]*h+.01)}ctx.stroke()}}
@@ -83,7 +81,7 @@ function setupDraft(id){
  dimensions();setDraftMobileView('material');
 }
 
-function show(x){const v=document.getElementById('readingBody');if(!v)return;if(currentLesson&&currentLesson!==lessonId(x))rememberPosition();currentLesson=lessonId(x);const id=lessonId(x);v.className='readingWorkspace';v.innerHTML='<div class="readingMobileSwitch"><button type="button" data-draft-view="material" class="on" aria-pressed="true">📖 Material</button><button type="button" data-draft-view="draft" aria-pressed="false">✏️ Rascunho</button></div><section class="readingMaterialPane"><div class="card"><small>'+esc(x.subject)+' • '+esc(x.lesson)+'</small><h2>'+esc(x.lesson)+'</h2><div class="readingSourceText">'+formatReadingText(x.text)+'</div></div></section><aside class="readingDraftPane"><div class="card readingDraftCard"><h3>✏️ Rascunho da aula</h3><p class="readingDraftHint">Anotações livres — salvas automaticamente neste aparelho.</p><textarea id="readingDraftText" aria-label="Texto do rascunho da aula" placeholder="Escreva suas observações, exemplos, cálculos e dúvidas..."></textarea><div class="readingDraftDrawHead"><strong>Desenho livre</strong><span id="readingDraftStatus" role="status">Salvamento automático</span></div><canvas id="readingDraftCanvas" aria-label="Área para desenhar no rascunho"></canvas><div class="readingDraftActions"><button type="button" id="readingDraftColor">Caneta azul</button><button type="button" id="readingDraftClear">Limpar desenho</button></div></div></aside>';localStorage.setItem('sefaz-reading-last-v2',JSON.stringify({subject:x.subject,lesson:x.lesson}));setupDraft(id);resumePosition(x)}
+function show(x){const v=document.getElementById('readingBody');if(!v)return;if(currentLesson&&currentLesson!==lessonId(x))rememberPosition();currentLesson=lessonId(x);const id=lessonId(x);v.className='readingWorkspace';v.innerHTML='<div class="readingMobileSwitch"><button type="button" data-draft-view="material" class="on" aria-pressed="true">📖 Material</button><button type="button" data-draft-view="draft" aria-pressed="false">✏️ Rascunho</button></div><section class="readingMaterialPane"><div class="card"><small>'+esc(x.subject)+' • '+esc(x.lesson)+'</small><h2>'+esc(x.lesson)+'</h2><div class="readingSourceText">'+formatReadingText(x.text)+'</div></div></section><aside class="readingDraftPane"><div class="card readingDraftCard"><h3>✏️ Rascunho da aula</h3><p class="readingDraftHint">Desenho livre — traços salvos automaticamente neste aparelho.</p><div class="readingDraftDrawHead"><strong>Desenho livre</strong><span id="readingDraftStatus" role="status">Salvamento automático</span></div><canvas id="readingDraftCanvas" aria-label="Área para desenhar no rascunho"></canvas><div class="readingDraftActions"><button type="button" id="readingDraftColor">Caneta azul</button><button type="button" id="readingDraftClear">Limpar desenho</button></div></div></aside>';localStorage.setItem('sefaz-reading-last-v2',JSON.stringify({subject:x.subject,lesson:x.lesson}));setupDraft(id);resumePosition(x)}
 
 async function restore(){if(!await load())return;try{let p=JSON.parse(localStorage.getItem('sefaz-reading-last-v2')||'null');if(p){let x=findReading(p);if(x)show(x)}}catch(e){}}
 function setReadingMode(on){if(!on)rememberPosition();document.body.classList.toggle('readingMode',!!on);document.getElementById('feedFilter')?.classList.toggle('hidden',!!on)}
@@ -94,7 +92,6 @@ function init(){if(document.getElementById('reading'))return true;const app=docu
 .readingMaterialPane .card,.readingDraftCard{margin:0 0 12px;min-width:0}
 .readingDraftCard h3{margin:0 0 6px;font-size:17px}
 .readingDraftHint{margin:0 0 8px;color:#b9cbe0;font-size:12px;line-height:1.35}
-#readingDraftText{display:block;width:100%;min-height:170px;resize:vertical;box-sizing:border-box;background:#07182e;color:#fff;border:1px solid #42698c;border-radius:10px;padding:10px;font:15px Calibri,Arial,sans-serif;line-height:1.45}
 .readingDraftDrawHead{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:12px 0 7px;font-size:12px}
 #readingDraftStatus{color:#9cc8e8;font-size:10px;text-align:right}
 #readingDraftCanvas{display:block;width:100%;height:190px;background:#f8fbff;border:1px solid #9ab3c9;border-radius:10px;touch-action:none;cursor:crosshair}
@@ -109,7 +106,6 @@ function init(){if(document.getElementById('reading'))return true;const app=docu
  .readingMobileSwitch button.on{background:#ffd52e;color:#07182e;border-color:#fff0a0;font-weight:900}
  #readingBody.showDraft .readingMaterialPane{display:none}
  #readingBody.showMaterial .readingDraftPane{display:none}
- #readingDraftText{min-height:210px}
 }
 `;
 document.head.appendChild(style);const sec=document.createElement('section');sec.id='reading';sec.className='panel hidden';sec.innerHTML='<h2>📖 Leitura</h2><p>Resumos extraídos dos materiais enviados, organizados por matéria e aula.</p><div id="readingStatus" class="card">Carregando resumos...</div><div id="readingSubjects"></div><div id="readingBody"></div>';app.insertBefore(sec,nav);const more=document.getElementById('more');if(more&&!document.getElementById('readingChecksPanel')){const panel=document.createElement('div');panel.className='card';panel.innerHTML='<h3>📚 Painel das marcações da Leitura</h3><div id="readingChecksPanel" aria-live="polite">Abra o painel para consultar o progresso.</div>';more.insertBefore(panel,more.children[1]||null)}document.addEventListener('sefaz:navigate',e=>{setReadingMode(e.detail.page==='reading');if(e.detail.page==='more')refreshReadingChecksPanel()});return true}
