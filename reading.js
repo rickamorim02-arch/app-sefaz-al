@@ -61,7 +61,7 @@ function stopReadingAudio(){readingAudioToken++;if('speechSynthesis' in window){
 function setupReadingAudio(x){
  const host=document.getElementById('readingAudioPanel');if(!host)return;
  const raw=String(x.text||'').replace(/\r/g,'').trim();
- let parts=raw.split(/\n\\s*\n+/).map(s=>s.trim()).filter(Boolean);
+ let parts=raw.split(/\n\s*\n+/).map(s=>s.trim()).filter(Boolean);
  if(parts.length<2)parts=raw.split(/\n+/).map(s=>s.trim()).filter(Boolean);
  if(!parts.length)parts=[raw];
  host.innerHTML='';
