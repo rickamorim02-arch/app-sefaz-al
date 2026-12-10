@@ -60,12 +60,14 @@ const DRAFT_PREFIX='sefaz-reading-draft-v1:';
 function readDraft(id){try{const v=JSON.parse(localStorage.getItem(DRAFT_PREFIX+id)||'null');return v&&typeof v==='object'?{text:String(v.text||''),strokes:Array.isArray(v.strokes)?v.strokes:[]}:{text:'',strokes:[]}}catch(e){return {text:'',strokes:[]}}}
 function writeDraft(id,data){try{localStorage.setItem(DRAFT_PREFIX+id,JSON.stringify(data));const status=document.getElementById('readingDraftStatus');if(status)status.textContent='Salvo neste aparelho'}catch(e){const status=document.getElementById('readingDraftStatus');if(status)status.textContent='Não foi possível salvar. Libere espaço no aparelho.'}}
 function setDraftMobileView(mode){const root=document.getElementById('readingBody');if(!root)return;root.classList.toggle('showDraft',mode==='draft');root.classList.toggle('showMaterial',mode!=='draft');root.querySelectorAll('[data-draft-view]').forEach(b=>{const active=b.dataset.draftView===mode;b.classList.toggle('on',active);b.setAttribute('aria-pressed',String(active))})}
+let draftResizeObserver=null;
 function setupDraft(id){
+ if(draftResizeObserver){draftResizeObserver.disconnect();draftResizeObserver=null}
  const root=document.getElementById('readingBody'),area=root&&root.querySelector('#readingDraftCanvas'),input=root&&root.querySelector('#readingDraftText');
  if(!root||!area||!input)return;
  let data=readDraft(id),timer=null,active=null,color='#55aaff';
  input.value=data.text;
- input.addEventListener('input',()=>{const status=document.getElementById('readingDraftStatus');if(status)status.textContent='Salvando…';clearTimeout(timer);timer=setTimeout(()=>{data.text=input.value;writeDraft(id,data)},350)});
+ input.addEventListener('input',()=>{data.text=input.value;const status=document.getElementById('readingDraftStatus');if(status)status.textContent='Salvando…';clearTimeout(timer);timer=setTimeout(()=>writeDraft(id,data),350)});
  const ctx=area.getContext('2d');
  function dimensions(){const rect=area.getBoundingClientRect(),ratio=Math.max(1,window.devicePixelRatio||1);area.width=Math.max(1,Math.round(rect.width*ratio));area.height=Math.max(1,Math.round(rect.height*ratio));ctx.setTransform(ratio,0,0,ratio,0,0);repaint()}
  function repaint(){const w=area.clientWidth,h=area.clientHeight;ctx.clearRect(0,0,w,h);ctx.lineCap='round';ctx.lineJoin='round';for(const stroke of data.strokes){if(!stroke.points||!stroke.points.length)continue;ctx.strokeStyle=stroke.color||'#55aaff';ctx.lineWidth=stroke.width||2.5;ctx.beginPath();stroke.points.forEach((p,i)=>{const x=p[0]*w,y=p[1]*h;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});if(stroke.points.length===1){const p=stroke.points[0];ctx.lineTo(p[0]*w+.01,p[1]*h+.01)}ctx.stroke()}}
@@ -77,7 +79,7 @@ function setupDraft(id){
  const colorButton=root.querySelector('#readingDraftColor');if(colorButton)colorButton.addEventListener('click',()=>{color=color==='#55aaff'?'#ff5b65':'#55aaff';colorButton.textContent=color==='#55aaff'?'Caneta azul':'Caneta vermelha'});
  const clear=root.querySelector('#readingDraftClear');if(clear)clear.addEventListener('click',()=>{if(!confirm('Apagar os desenhos deste rascunho?'))return;data.strokes=[];repaint();writeDraft(id,data)});
  root.querySelectorAll('[data-draft-view]').forEach(b=>b.addEventListener('click',()=>setDraftMobileView(b.dataset.draftView)));
- if('ResizeObserver'in window){const observer=new ResizeObserver(dimensions);observer.observe(area)}else window.addEventListener('resize',dimensions,{passive:true});
+ if('ResizeObserver'in window){draftResizeObserver=new ResizeObserver(dimensions);draftResizeObserver.observe(area)}else window.addEventListener('resize',dimensions,{passive:true});
  dimensions();setDraftMobileView('material');
 }
 
