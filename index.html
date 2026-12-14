@@ -295,7 +295,14 @@ card.append(title,info,body,edit,print,del);box.append(card)
 const pages=new Set(['feed','reading','tasks','disc','more']);
 function navigate(page){
  if(!pages.has(page))return;
- const target=document.getElementById(page);
+ let target=document.getElementById(page);
+ if(!target&&page==='reading'){
+  const loader=window.sefazLoadFeature;
+  if(typeof loader==='function'){
+   Promise.resolve(loader('reading')).then(()=>navigate('reading')).catch(err=>{console.error('Falha ao abrir Leitura',err);alert('Não foi possível carregar a aba Leitura. Atualize a página e tente novamente.')});
+  }
+  return;
+ }
  if(!target)return;
  document.querySelectorAll('.app>main,.app>section').forEach(el=>el.classList.toggle('hidden',el!==target));
  document.querySelectorAll('.app>nav [data-page]').forEach(btn=>{const selected=btn.dataset.page===page;btn.classList.toggle('on',selected);if(selected)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current')});
