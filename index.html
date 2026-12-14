@@ -296,11 +296,15 @@ const pages=new Set(['feed','reading','tasks','disc','more']);
 function navigate(page){
  if(!pages.has(page))return;
  let target=document.getElementById(page);
- if(!target&&page==='reading'){
+ if(page==='reading'&&!target){
   const loader=window.sefazLoadFeature;
-  if(typeof loader==='function'){
-   Promise.resolve(loader('reading')).then(()=>navigate('reading')).catch(err=>{console.error('Falha ao abrir Leitura',err);alert('Não foi possível carregar a aba Leitura. Atualize a página e tente novamente.')});
-  }
+  const ready=typeof loader==='function'?Promise.resolve(loader('reading')):Promise.resolve();
+  ready.then(()=>{
+   if(typeof window.sefazEnsureReading==='function')window.sefazEnsureReading();
+   const readingTarget=document.getElementById('reading');
+   if(readingTarget)navigate('reading');
+   else {console.error('A seção Leitura não foi inicializada');alert('A aba Leitura não conseguiu ser inicializada. Recarregue o aplicativo e tente novamente.');}
+  }).catch(err=>{console.error('Falha ao abrir Leitura',err);alert('Não foi possível carregar a aba Leitura. Verifique a conexão e tente novamente.')});
   return;
  }
  if(!target)return;
