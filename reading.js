@@ -114,6 +114,7 @@ function init(){if(document.getElementById('reading'))return true;const app=docu
 }
 `;
 document.head.appendChild(style);const sec=document.createElement('section');sec.id='reading';sec.className='panel hidden';sec.innerHTML='<h2>📖 Leitura</h2><p>Resumos extraídos dos materiais enviados, organizados por matéria e aula.</p><div id="readingStatus" class="card">Carregando resumos...</div><div id="readingSubjects"></div><div id="readingBody"></div>';app.insertBefore(sec,nav);const more=document.getElementById('more');if(more&&!document.getElementById('readingChecksPanel')){const panel=document.createElement('div');panel.className='card';panel.innerHTML='<h3>📚 Painel das marcações da Leitura</h3><div id="readingChecksPanel" aria-live="polite">Abra o painel para consultar o progresso.</div>';more.insertBefore(panel,more.children[1]||null)}document.addEventListener('sefaz:navigate',e=>{setReadingMode(e.detail.page==='reading');if(e.detail.page==='more')refreshReadingChecksPanel()});return true}
+window.sefazEnsureReading=()=>{if(!document.getElementById('reading'))init();return !!document.getElementById('reading')};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 window.sefazOpenReading=()=>restore();
 })();
